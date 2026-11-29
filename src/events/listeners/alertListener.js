@@ -1,0 +1,24 @@
+import { eventBus } from '../AppEventEmitter.js';
+import { EVENT_TYPES } from '../../config/constants.js';
+import { AlertService } from '../../services/AlertService.js';
+
+// SUBSCRIBER (Event #08 - Custom Alert/Threshold):
+// reacts to the critical threshold without the product service knowing it exists.
+eventBus.on(EVENT_TYPES.STOCK_CRITICAL, async (data) => {
+    try {
+        console.log(`⚠️ [EVENT #08] Critical threshold reached for product ID: ${data.productId}`);
+        const alertId = await AlertService.createIfNone(data.productId, data.currentStock, data.minStock);
+        if (alertId) console.log(`✅ Alert #${alertId} created for product ${data.productId}`);
+    } catch (error) {
+        console.error('❌ Error in the critical alert listener:', error.message);
+    }
+});
+
+// When the stock recovers, the product's open alerts close by themselves
+eventBus.on(EVENT_TYPES.STOCK_RECOVERED, async (data) => {
+    try {
+        await AlertService.resolveByProduct(data.productId);
+    } catch (error) {
+        console.error('❌ Error while resolving recovered alerts:', error.message);
+    }
+});

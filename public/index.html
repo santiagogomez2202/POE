@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>☕ Cafeteria Inventory [POE]</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header>
+    <h1>☕ Cafeteria Inventory <span id="school">[CUTONALA - POE]</span></h1>
+    <nav>
+      <button data-tab="dashboard" class="active">📊 Dashboard</button>
+      <button data-tab="supplies">📦 Supplies</button>
+      <button data-tab="movement">🔄 Movement</button>
+    </nav>
+    <!-- Element for Event #04: Cursor Tracking -->
+    <div id="cursor-coords" style="font-size:0.8rem; opacity:0.8; margin-top:4px;"></div> 
+  </header>
+
+  <!-- DASHBOARD TAB -->
+  <div id="tab-dashboard" class="tab active">
+    <div class="kpis">
+      <div class="kpi ok"><small>Total Supplies</small><b id="k-supplies">0</b></div>
+      <div class="kpi critical"><small>Active Alerts</small><b id="k-alerts">0</b></div>
+      <div class="kpi critical"><small>Critical Items</small><b id="k-critical">0</b></div>
+      <div class="kpi"><small>Inventory Value</small><b id="k-value">$0</b></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>⚠️ Critical Alerts</h2>
+        <div id="alert-list" class="alerts"></div>
+      </div>
+      <div class="card">
+        <h2>📈 Movements (Last 7 Days)</h2>
+        <canvas id="chart-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUPPLIES TAB -->
+  <div id="tab-supplies" class="tab">
+    <div class="toolbar">
+      <input type="text" id="search" placeholder="🔍 Search supplies...">
+      <select id="filter-cat">
+        <option value="">All Categories</option>
+        <option value="Beverage">Beverage</option>
+        <option value="Dairy">Dairy</option>
+        <option value="Sweetener">Sweetener</option>
+        <option value="Packaging">Packaging</option>
+        <option value="Pastry">Pastry</option>
+      </select>
+      <button class="btn primary" id="new-supply-button" type="button">+ New Supply</button>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Name</th><th>Category</th><th>Unit</th><th>Stock</th><th>Min</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="tbody-supplies"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MOVEMENT TAB -->
+  <div id="tab-movement" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h2>🔄 Register Movement</h2>
+        <form class="form-movement" id="movement-form">
+          <label>Supply</label>
+          <select id="mov-product" required></select>
+          <div class="row">
+            <div>
+              <label>Quantity</label>
+              <input type="number" id="mov-qty" min="1" value="1" required>
+            </div>
+            <div>
+              <label>Type</label>
+              <div class="radio">
+                <label><input type="radio" name="type" value="inflow" checked> Inflow</label>
+                <label><input type="radio" name="type" value="outflow"> Outflow</label>
+              </div>
+            </div>
+          </div>
+          <label>Reason (Optional)</label>
+          <input type="text" id="mov-reason" placeholder="e.g., Daily sales, Restock">
+          <button type="submit" class="btn primary lg">Register Movement</button>
+          <p class="hint">💡 Registering an outflow that drops stock to the minimum or below will automatically trigger <b>Event #08 (Threshold Alert)</b>.</p>
+        </form>
+      </div>
+      <div class="card">
+        <h2>📜 Movement History</h2>
+        <div class="table-wrap movement-history">
+          <table class="table movement-table">
+            <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Reason</th></tr></thead>
+            <tbody id="tbody-movements"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CRUD MODAL -->
+  <div id="modal" class="modal">
+    <div class="modal-box">
+      <h2 id="modal-title">New supply</h2>
+      <form id="product-form">
+        <input type="hidden" id="p-id">
+        <label>Name</label>
+        <input type="text" id="p-name" required>
+        <div class="row">
+          <div><label>Category</label>
+            <select id="p-cat">
+              <option value="Beverage">Beverage</option><option value="Dairy">Dairy</option>
+              <option value="Sweetener">Sweetener</option><option value="Packaging">Packaging</option>
+              <option value="Pastry">Pastry</option>
+            </select>
+          </div>
+          <div><label>Unit</label><input type="text" id="p-unit" placeholder="kg, liter, cup"></div>
+        </div>
+        <div class="row">
+          <div><label>Cost Price ($)</label><input type="number" id="p-cost" step="0.01" min="0" required></div>
+          <div><label>Supplier</label><select id="p-supplier"></select></div>
+        </div>
+        <div class="row">
+          <div><label>Current Stock</label><input type="number" id="p-stock" min="0" required></div>
+          <div><label>Min Stock</label><input type="number" id="p-min" min="0" required></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="close-modal-button">Cancel</button>
+          <button type="submit" class="btn primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
