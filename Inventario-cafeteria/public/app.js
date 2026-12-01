@@ -7,8 +7,8 @@ const api = async (url, opts) => {
   return data;
 };
 const CAT = {
-  beverage:{e:''}, dairy:{e:''}, sweetener:{e:''},
-  packaging:{e:''}, pastry:{e:''}
+  Beverage:{e:''}, Dairy:{e:''}, Sweetener:{e:''},
+  Packaging:{e:''}, Pastry:{e:''}
 };
 const money = (n) => '$' + Number(n || 0).toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
 
@@ -65,10 +65,10 @@ function renderAlerts(list){
 
 function renderTable(rows){
   const q = ($('#search').value || '').toLowerCase();
-  const fc = $('#filter-cat').value;
+  const fc = $('#filter-cat').value.trim().toLowerCase();
   const fil = rows.filter(p =>
-    (!fc || p.category === fc) &&
-    (!q || p.name.toLowerCase().includes(q) || (p.category||'').includes(q))
+    (!fc || String(p.category || '').trim().toLowerCase() === fc) &&
+    (!q || p.name.toLowerCase().includes(q) || String(p.category || '').toLowerCase().includes(q))
   );
   const tb = $('#tbody-supplies');
   if(!fil.length){ tb.innerHTML = '<tr><td colspan="7" class="muted">No results</td></tr>'; return; }
@@ -153,7 +153,7 @@ function fillSelects(provs, products){
 function openModal(){
   $('#modal-title').textContent = 'New supply';
   ['p-id','p-name','p-unit','p-cost','p-stock','p-min'].forEach(id => $('#'+id).value = '');
-  $('#p-cat').value = 'beverage'; $('#p-supplier').value = '';
+  $('#p-cat').value = 'Beverage'; $('#p-supplier').value = '';
   $('#modal').classList.add('open');
 }
 async function edit(id){

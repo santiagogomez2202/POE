@@ -40,9 +40,9 @@ nav button.active,nav button:hover{background:rgba(255,255,255,.18);opacity:1}
 .movement-type.outflow{background:#ffebee;color:var(--crit)}
 .table tr.critical{background:#fff0f0}
 .chip{padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600}
-.chip.beverage{background:#efe3d6;color:#6d4c41}.chip.dairy{background:#e3f2fd;color:#1565c0}
-.chip.sweetener{background:#fff3e0;color:#e65100}.chip.packaging{background:#eceff1;color:#455a64}
-.chip.pastry{background:#fce4ec;color:#ad1457}
+.chip.Beverage{background:#efe3d6;color:#6d4c41}.chip.Dairy{background:#e3f2fd;color:#1565c0}
+.chip.Sweetener{background:#fff3e0;color:#e65100}.chip.Packaging{background:#eceff1;color:#455a64}
+.chip.Pastry{background:#fce4ec;color:#ad1457}
 .badge{padding:3px 9px;border-radius:6px;font-size:.78rem;font-weight:600;color:#fff}
 .badge.critical{background:var(--crit)}.badge.ok{background:var(--ok)}
 
