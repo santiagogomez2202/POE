@@ -2,7 +2,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { Serializer } from './Serializer.js';
 
-// Asynchronous file I/O (fs/promises) for logs and JSON exports.
+// Lee y escribe archivos sin bloquear el servidor (fs/promises, asincrono); se usa para el log de auditoria.
 export class FileManager {
     static async ensureJsonArray(filePath) {
         await fs.mkdir(path.dirname(filePath), { recursive: true });
@@ -20,7 +20,7 @@ export class FileManager {
             const data = Serializer.fromJSON(content);
             return Array.isArray(data) ? data : [];
         } catch {
-            // Corrupted file: back it up and start over so the service keeps running
+            // el archivo se corrompio: guarda una copia de respaldo y empieza uno nuevo para que la app siga funcionando
             await fs.rename(filePath, `${filePath}.corrupt-${Date.now()}`);
             await fs.writeFile(filePath, '[]', 'utf-8');
             return [];

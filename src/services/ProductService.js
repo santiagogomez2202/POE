@@ -6,8 +6,8 @@ import { ProductFactory } from '../models/ProductFactory.js';
 import { Supplier } from '../models/Supplier.js';
 import { NotFoundError, ValidationError } from '../utils/Errors.js';
 
-// BUSINESS LAYER: CRUD, validation and event emission.
-// The service does NOT know who listens to its events (alerts, audit, UI): that is decoupled.
+// CAPA DE SERVICIOS: las reglas del negocio (CRUD, validaciones) y el lugar donde se emiten los eventos.
+// Nunca llama directo a alertas / auditoria / interfaz, solo emite eventos. Eso es lo que los mantiene desacoplados.
 export class ProductService {
 
     static async getAll() {
@@ -15,7 +15,7 @@ export class ProductService {
         return rows.map(row => ProductFactory.fromRow(row));
     }
 
-    // Uses the cache (Map); it is invalidated on every write
+    // lee primero de la cache (Map); la cache se limpia cada vez que algo cambia
     static async getById(id) {
         const cached = inventoryCache.get(id);
         if (cached) return cached;
@@ -33,7 +33,7 @@ export class ProductService {
         return rows.map(r => new Supplier(r.id, r.name, r.contact, r.phone));
     }
 
-    // CREATE -> Event #10 (CDC)
+    // CREAR (tambien queda en la auditoria: Evento #10)
     static async create(input) {
         const product = ProductFactory.fromInput(input);
         const [result] = await database.query(
@@ -47,9 +47,9 @@ export class ProductService {
         return product;
     }
 
-    // UPDATE -> Event #10 (CDC) and, if it reaches the threshold, Event #08
+    // ACTUALIZAR (va a la auditoria y, si el stock queda muy bajo, se dispara el Evento #8)
     static async update(id, input) {
-        await this.getById(id); // throws 404 if it does not exist
+        await this.getById(id); // falla con un 404 si no existe
         const product = ProductFactory.fromInput(input, Number(id));
         await database.query(
             'UPDATE products SET name=?, category=?, unit=?, cost_price=?, supplier_id=?, current_stock=?, min_stock=? WHERE id=?',
@@ -62,7 +62,7 @@ export class ProductService {
         return product;
     }
 
-    // DELETE -> Event #10 (CDC)
+    // BORRAR (tambien lo anota el Evento #10)
     static async remove(id) {
         const product = await this.getById(id);
         await database.query('DELETE FROM products WHERE id = ?', [id]);
@@ -70,9 +70,9 @@ export class ProductService {
         eventBus.emit(EVENT_TYPES.PRODUCT_DELETED, { entityId: Number(id), details: `Product deleted: ${product.name}` });
     }
 
-    // Registers an inflow/outflow ATOMICALLY:
-    // locks the row (FOR UPDATE), validates, updates the stock and saves the movement in a single transaction.
-    // This way, two users discounting at the same time cannot overwrite each other or leave negative stock.
+    // Registra una entrada/salida como UNA sola transaccion (todo o nada):
+    // bloquea la fila del producto (FOR UPDATE), revisa, actualiza el stock y guarda el movimiento.
+    // El bloqueo evita que dos personas saquen producto al mismo tiempo y lo dejen en negativo.
     static async registerMovement({ productId, type, quantity, reason }) {
         const id = Number(productId);
         const qty = Number(quantity);
@@ -90,7 +90,7 @@ export class ProductService {
             if (rows.length === 0) throw new NotFoundError('Product not found');
 
             product = ProductFactory.fromRow(rows[0]);
-            product.applyMovement(type, qty); // throws ValidationError if the stock is not enough
+            product.applyMovement(type, qty); // se rechaza si no hay stock suficiente
 
             await connection.query('UPDATE products SET current_stock = ? WHERE id = ?', [product.currentStock, id]);
             await connection.query(
@@ -107,14 +107,14 @@ export class ProductService {
 
         inventoryCache.invalidate(id);
         const movement = { productId: id, name: product.name, type, quantity: qty, reason: cleanReason, stockAfter: product.currentStock };
-        recentMovements.push({ ...movement, at: new Date().toISOString() }); // Stack
+        recentMovements.push({ ...movement, at: new Date().toISOString() }); // tambien se guarda en la pila en memoria (los ultimos 10)
 
         eventBus.emit(EVENT_TYPES.MOVEMENT_REGISTERED, { entityId: id, details: movement });
         ProductService.#emitStockLevel(product);
         return product;
     }
 
-    // Event #08: if the stock is at or below the minimum the alert fires; otherwise open alerts are resolved
+    // Evento #8: stock en el minimo o menos -> evento "critical", si no -> "recovered". Se emite despues del commit, para no avisar algo que luego se revirtio.
     static #emitStockLevel(product) {
         if (product.isCritical()) {
             eventBus.emit(EVENT_TYPES.STOCK_CRITICAL, {

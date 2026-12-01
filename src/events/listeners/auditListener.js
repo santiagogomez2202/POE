@@ -8,7 +8,7 @@ import { FileManager } from '../../utils/FileManager.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const logFilePath = path.join(__dirname, '../../../logs/audit.json');
 
-// Translation of domain events into audit actions
+// Que eventos se anotan y que nombre lleva cada uno en el archivo de auditoria
 const AUDITED_EVENTS = {
     [EVENT_TYPES.PRODUCT_CREATED]: 'CREATE',
     [EVENT_TYPES.PRODUCT_UPDATED]: 'UPDATE',
@@ -23,17 +23,17 @@ function describe(details) {
     return JSON.stringify(details);
 }
 
-// Writes the queue to disk ONE entry at a time (FIFO). Since there are no simultaneous writes
-// to audit.json, no records are lost when events arrive almost at the same time.
+// Escribe los registros de uno en uno y en el orden en que llegaron (una cola).
+// Si dos eventos escribieran al archivo al mismo tiempo, se podrian pisar.
 let draining = null;
 async function drain() {
     while (!auditQueue.isEmpty()) {
         const entry = auditQueue.dequeue();
         try {
             await FileManager.appendToJsonArray(logFilePath, entry);
-            console.log(`📝 [AUDIT] ${entry.action} on ID ${entry.entityId}`);
+            console.log(`[AUDIT] ${entry.action} on ID ${entry.entityId}`);
         } catch (error) {
-            console.error('❌ Error in the audit listener:', error.message);
+            console.error('Error in the audit listener:', error.message);
         }
     }
 }
@@ -55,15 +55,15 @@ function record(action, entityId, details) {
     schedule();
 }
 
-// SUBSCRIBER (Event #10 - CRUD Data Change): listens to every successful domain event
+// Evento #10: cada alta / cambio / baja / movimiento queda en logs/audit.json automaticamente
 for (const [eventName, action] of Object.entries(AUDITED_EVENTS)) {
     eventBus.on(eventName, (data) => record(action, data.entityId ?? 'N/A', data.details ?? ''));
 }
 
-// Direct entries (errors, unhandled exceptions, startup/shutdown) -> Event #09
+// Los errores y avisos de apagado (como los del Evento #09) tambien se anotan aqui
 eventBus.on(EVENT_TYPES.AUDIT_LOG, (data) => record(data.action, data.entityId ?? 'SYSTEM', data.details ?? ''));
 
-// Waits until everything pending has been written (used when closing the app)
+// Se usa al apagar para no perder registros: espera a que la cola quede vacia
 export async function flushAudit() {
     while (draining || !auditQueue.isEmpty()) {
         await schedule();

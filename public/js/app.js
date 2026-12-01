@@ -1,4 +1,4 @@
-// ===== Helpers =====
+// ===== Funciones de ayuda =====
 const $ = (s) => document.querySelector(s);
 const api = async (url, opts) => {
   const response = await fetch(url, opts);
@@ -6,13 +6,8 @@ const api = async (url, opts) => {
   if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
   return data;
 };
-// Emoji for each category
-const CAT = {
-  Beverage:{e:'☕'}, Dairy:{e:'🥛'}, Sweetener:{e:'🍯'},
-  Packaging:{e:'🥤'}, Pastry:{e:'🥐'}
-};
 const catLabel = (c) => c || '-';
-// Escapes HTML so a name with special characters cannot break the page or inject code
+// limpia el texto antes de mostrarlo, para que un nombre como <script> no rompa la pagina (proteccion contra XSS)
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = (n) => '$' + Number(n || 0).toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
 
@@ -24,63 +19,59 @@ function toast(msg, tipo='info'){
   setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 4200);
 }
 
-// ==========================================
-// GRAPHICAL USER INTERFACE EVENTS (POE RUBRIC REQUIREMENT)
-// ==========================================
 
-// Event #02: System Load / Initialization
+// Evento #2: la pagina termino de cargar -> se carga todo por primera vez
 document.addEventListener('DOMContentLoaded', () => {
-  console.log('🖥️ [EVENT #02] System Load: Initializing dashboard and connections...');
+  console.log('[EVENT #02] System Load: Initializing dashboard and connections...');
   loadAll();
 });
 
-// Event #01: Timer / Polling (Heartbeat)
-// Fallback in case the real-time connection (Event #11) is lost; the normal flow goes through SSE.
+// Evento #1: temporizador, vuelve a cargar los datos cada 15 segundos
+// Respaldo por si se cae la conexion en vivo (Evento #11); normalmente SSE hace ese trabajo.
 setInterval(() => {
-  console.log('⏱️ [EVENT #01] Timer/Polling: Syncing inventory state in the background...');
+  console.log('[EVENT #01] Timer/Polling: Syncing inventory state in the background...');
   loadAll();
-}, 15000); // Every 15 seconds
+}, 15000); // cada 15 segundos
 
-// Event #11: GUI State / Render Event
-// The server notifies (Server-Sent Events) when something changes, and the table, alerts and chart
-// update by themselves, without reloading the page, even when someone else made the change.
+// Evento #11: actualizacion en vivo. El servidor nos avisa (SSE) cuando algo cambio y la tabla,
+// las alertas y la grafica se refrescan solas, incluso si el cambio lo hizo otra persona.
 let refreshTimer;
 const liveChannel = new EventSource('/api/events');
 liveChannel.addEventListener('inventory-changed', (e) => {
   const info = JSON.parse(e.data);
-  console.log(`📡 [EVENT #11] GUI Render: the server reported "${info.reason}", refreshing view...`);
-  clearTimeout(refreshTimer);                 // groups bursts of events into a single refresh
+  console.log(`[EVENT #11] GUI Render: the server reported "${info.reason}", refreshing view...`);
+  clearTimeout(refreshTimer);                 // si llegan varios eventos juntos, solo se refresca una vez
   refreshTimer = setTimeout(loadAll, 150);
 });
-liveChannel.onerror = () => console.warn('📡 [EVENT #11] Real-time channel interrupted; the browser will retry on its own.');
+liveChannel.onerror = () => console.warn('[EVENT #11] Real-time channel interrupted; the browser will retry on its own.');
 
-// Event #03: Hotkeys / Shortcut Press
+// Evento #3: atajos de teclado (Ctrl+S = nuevo insumo, Ctrl+R = recargar los datos)
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey && e.key === 's') {
     e.preventDefault();
-    console.log('⌨️ [EVENT #03] Hotkey Press: Ctrl+S detected, opening the new supply modal.');
+    console.log('[EVENT #03] Hotkey Press: Ctrl+S detected, opening the new supply modal.');
     openModal();
   }
   if (e.ctrlKey && e.key === 'r') {
     e.preventDefault();
-    console.log('⌨️ [EVENT #03] Hotkey Press: Ctrl+R detected, reloading data manually.');
+    console.log('[EVENT #03] Hotkey Press: Ctrl+R detected, reloading data manually.');
     loadAll();
     toast('Data reloaded manually', 'info');
   }
 });
 
-// Event #04: Cursor Tracking / Hover
+// Evento #4: muestra las coordenadas del mouse cuando se mueve sobre el encabezado
 document.querySelector('header').addEventListener('mousemove', (e) => {
   const coords = `X: ${e.offsetX} | Y: ${e.offsetY}`;
   $('#cursor-coords').textContent = coords;
 });
 
-// Event #05: Focus / Blur State Change
+// Evento #5: anota cuando el usuario entra o sale del cuadro de busqueda
 const searchInput = $('#search');
-searchInput.addEventListener('focus', () => console.log('🎯 [EVENT #05] Focus: The user is searching the inventory.'));
-searchInput.addEventListener('blur', () => console.log('💨 [EVENT #05] Blur: The user left the search box.'));
+searchInput.addEventListener('focus', () => console.log('[EVENT #05] Focus: The user is searching the inventory.'));
+searchInput.addEventListener('blur', () => console.log('[EVENT #05] Blur: The user left the search box.'));
 
-// ===== Tabs =====
+//  Pestanas 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
@@ -116,7 +107,7 @@ $('#alert-list').addEventListener('click', event => {
   if (button) resolve(Number(button.dataset.id));
 });
 
-// ===== General load =====
+//  Cargar todo (esto es lo que refresca toda la pantalla) 
 let productsCache = [];
 async function loadAll(){
   try {
@@ -143,13 +134,12 @@ async function loadAll(){
 
 function renderAlerts(list){
   const c = $('#alert-list');
-  if(!list.length){ c.innerHTML = '<p class="muted">✅ No alerts. Inventory at healthy levels.</p>'; return; }
+  if(!list.length){ c.innerHTML = '<p class="muted">No alerts. Inventory at healthy levels.</p>'; return; }
   c.innerHTML = list.map(a => {
-    const cat = CAT[a.category]?.e || '';
     return `<div class="alert">
-      <div class="txt"><b>${cat} ${esc(a.name)}</b>
+      <div class="txt"><b>${esc(a.name)}</b>
         <small>stock ${a.stock_at_detection} / min ${a.min_stock} · ${esc(a.unit)}</small></div>
-      <button class="btn sm" type="button" data-action="resolve" data-id="${a.id}">✔ Resolved</button>
+      <button class="btn sm" type="button" data-action="resolve" data-id="${a.id}">Resolved</button>
     </div>`;
   }).join('');
 }
@@ -165,17 +155,16 @@ function renderTable(rows){
   if(!fil.length){ tb.innerHTML = '<tr><td colspan="7" class="muted">No results</td></tr>'; return; }
   tb.innerHTML = fil.map(p => {
     const crit = p.current_stock <= p.min_stock;
-    const cat = CAT[p.category] || {e:''};
     return `<tr class="${crit?'critical':''}">
-      <td>${cat.e} <b>${esc(p.name)}</b></td>
+      <td><b>${esc(p.name)}</b></td>
       <td><span class="chip ${esc(p.category)}">${esc(catLabel(p.category))}</span></td>
       <td>${esc(p.unit) || '-'}</td>
       <td>${p.current_stock}</td>
       <td>${p.min_stock}</td>
-      <td>${crit ? '<span class="badge critical">🚨 Restock</span>' : '<span class="badge ok">🟢 OK</span>'}</td>
+      <td>${crit ? '<span class="badge critical">Restock</span>' : '<span class="badge ok">OK</span>'}</td>
       <td>
         <button class="btn sm" type="button" title="Edit supply" data-action="edit" data-id="${p.id}">Edit</button>
-        <button class="btn sm danger" type="button" data-action="remove" data-id="${p.id}">🗑</button>
+        <button class="btn sm danger" type="button" data-action="remove" data-id="${p.id}">Delete</button>
       </td>
     </tr>`;
   }).join('');
@@ -236,11 +225,11 @@ function fillSelects(provs, products){
   $('#p-supplier').innerHTML = '<option value="">(no supplier)</option>' +
     provs.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
   $('#mov-product').innerHTML = products.map(p =>
-    `<option value="${p.id}">${(CAT[p.category]?.e||'')} ${esc(p.name)} (stock ${p.current_stock})</option>`
+    `<option value="${p.id}">${esc(p.name)} (stock ${p.current_stock})</option>`
   ).join('');
 }
 
-// ===== CRUD (fires Event #10) =====
+//  Crear / editar / borrar (cada uno queda en la auditoria: Evento #10) 
 function openModal(){
   $('#modal-title').textContent = 'New supply';
   ['p-id','p-name','p-unit','p-cost','p-stock','p-min'].forEach(id => $('#'+id).value = '');
@@ -315,7 +304,7 @@ async function resolve(id){
   }
 }
 
-// ===== Movement (fires Event #08: Critical Threshold) =====
+//  Registrar un movimiento (puede disparar el Evento #8 si el stock queda muy bajo) 
 async function registerMovement(){
   const selectedType = document.querySelector('input[name=type]:checked');
   if (!selectedType) {
@@ -337,9 +326,9 @@ async function registerMovement(){
   try {
     const r = await api('/api/movements', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
     if(r.alert){
-      toast(`⚠️ Automatic alert: "${r.product.name}" reached critical stock.`, 'critical');
+      toast(`Automatic alert: "${r.product.name}" reached critical stock.`, 'critical');
     } else {
-      toast('✅ Movement registered', 'success');
+      toast('Movement registered', 'success');
     }
     $('#mov-qty').value = 1; $('#mov-reason').value = '';
     loadAll();
@@ -348,6 +337,6 @@ async function registerMovement(){
   }
 }
 
-// ===== Live filters =====
+//  Filtros en vivo 
 $('#search').oninput = () => renderTable(productsCache);
 $('#filter-cat').onchange = () => renderTable(productsCache);

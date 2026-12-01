@@ -1,6 +1,6 @@
 import { Product } from './Product.js';
 
-// Derived class: packaging (cups, lids, straws). It does not expire, so it is bought in bulk.
+// Hija de Product: vasos, tapas, popotes. No caducan, asi que se compra mucho de una vez (4 veces el minimo).
 export class PackagingProduct extends Product {
     suggestedReorder() {
         return Math.max(0, this.minStock * 4 - this.currentStock);

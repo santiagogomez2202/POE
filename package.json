@@ -1,6 +1,7 @@
 {
   "name": "poe-cafeteria-inventory",
-  "version": "3.2.0",
+        "express": "^4.19.2",
+  "version": "3.2.1",
   "description": "Smart inventory system with OOP and event-driven programming in Node.js (SDG 9 and 13)",
   "type": "module",
   "main": "src/server.js",

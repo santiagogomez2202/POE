@@ -1,6 +1,6 @@
 import database from '../config/database.js';
 
-// Read queries for the dashboard (KPIs, chart and history)
+// Consultas de solo lectura para el dashboard (los numeros, la grafica y el historial)
 export class ReportService {
     static async summary() {
         const [[kpis]] = await database.query(`
@@ -12,7 +12,7 @@ export class ReportService {
         return kpis;
     }
 
-    // Movements of the last 7 days grouped by day and type (for the chart)
+    // movimientos de los ultimos 7 dias, agrupados por dia y tipo (alimenta la grafica)
     static async lastWeekMovements() {
         const [rows] = await database.query(`
             SELECT DATE(created_at) AS day, type, SUM(quantity) AS total

@@ -1,9 +1,9 @@
-// ABSTRACT base class for all domain entities
+// Clase ABSTRACTA: el molde del que heredan Product y Supplier. No se puede crear directamente.
 export class DomainEntity {
-    #id; // Native private field (encapsulation)
+    #id; // el # lo hace privado de verdad: nadie fuera de la clase puede tocarlo (encapsulamiento)
 
     constructor(id = null) {
-        // Abstraction: this class cannot be instantiated directly
+        // este chequeo es lo que vuelve abstracta a la clase
         if (new.target === DomainEntity) {
             throw new TypeError('DomainEntity is abstract and cannot be instantiated directly');
         }
@@ -14,7 +14,7 @@ export class DomainEntity {
         return this.#id;
     }
 
-    // The ID must not be reassigned once it has been set
+    // el id se puede poner una vez y despues ya no cambia
     set id(value) {
         if (this.#id !== null) {
             throw new Error('An entity ID cannot be reassigned.');
@@ -22,7 +22,7 @@ export class DomainEntity {
         this.#id = value;
     }
 
-    // Abstract method: each entity defines how it is serialized (polymorphism)
+    // cada clase hija escribe su propio toJSON(); si alguna se olvida, este error se lo recuerda
     toJSON() {
         throw new Error(`${this.constructor.name} must implement toJSON()`);
     }

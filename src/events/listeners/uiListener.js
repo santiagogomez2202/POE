@@ -1,10 +1,9 @@
 import { eventBus } from '../AppEventEmitter.js';
 import { EVENT_TYPES } from '../../config/constants.js';
 
-// SUBSCRIBER (Event #11 - GUI State/Render):
-// when something changes on the server, it notifies the connected browsers (Server-Sent Events)
-// so they refresh the table, alerts and chart WITHOUT reloading the page.
-const clients = new Set(); // Set of open HTTP responses
+// Evento #11 (pantalla en vivo): cuando algo cambia, se avisa a todos los navegadores abiertos por SSE
+// para que la tabla, las alertas y la grafica se actualicen sin recargar la pagina.
+const clients = new Set(); // cada pestana del navegador que esta conectada en este momento
 
 export function addClient(res) {
     clients.add(res);
@@ -38,13 +37,13 @@ for (const eventName of REFRESH_EVENTS) {
     eventBus.on(eventName, (data) => broadcast(eventName, { entityId: data?.entityId ?? data?.productId }));
 }
 
-// Heartbeat so proxies and browsers do not close the idle connection
+// un "ping" cada 25 segundos para que no cierren la conexion por estar quieta
 const heartbeat = setInterval(() => {
     for (const res of clients) res.write(': ping\n\n');
 }, 25000);
 heartbeat.unref();
 
-// When the app closes (Event #06) the open connections are closed
+// al apagar la app (Evento #06) se cierran todas las conexiones abiertas
 eventBus.on(EVENT_TYPES.SYSTEM_SHUTDOWN, () => {
     for (const res of clients) res.end();
     clients.clear();

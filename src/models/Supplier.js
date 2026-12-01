@@ -1,6 +1,6 @@
 import { DomainEntity } from './DomainEntity.js';
 
-// Another entity derived from DomainEntity (inheritance from the abstract base)
+// Otra hija de DomainEntity: un proveedor es mas sencillo que un producto
 export class Supplier extends DomainEntity {
     #name;
     #contact;

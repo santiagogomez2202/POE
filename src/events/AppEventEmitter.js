@@ -1,13 +1,13 @@
 import { EventEmitter } from 'events';
 
-// Singleton pattern: guarantees a single event bus instance in the whole app
+// Singleton: hay UN solo bus de eventos para toda la app. Si cada archivo creara el suyo, los listeners nunca oirian los eventos.
 class AppEventEmitter extends EventEmitter {
     constructor() {
         super();
-        // Several subscribers (alerts, audit, UI) listen to the same events
+        // varios listeners (alertas, auditoria, interfaz) oyen los mismos eventos, por eso permitimos mas de los normales
         this.setMaxListeners(30);
     }
 }
 
-// Export the one centralized instance
+// todos importan esta misma instancia
 export const eventBus = new AppEventEmitter();

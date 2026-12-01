@@ -1,5 +1,5 @@
-// Application errors with an associated HTTP status.
-// The global handler in server.js turns them into the right response.
+// Nuestros propios tipos de error, cada uno con su codigo HTTP (400, 404...).
+// El manejador global de server.js lee ese codigo y responde como toca.
 export class AppError extends Error {
     constructor(message, status = 500) {
         super(message);

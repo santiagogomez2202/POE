@@ -7,7 +7,7 @@ import { ValidationError } from '../utils/Errors.js';
 const WORKER_PATH = new URL('../workers/StatsWorker.js', import.meta.url);
 
 export class StatsService {
-    // Calculates the consumption of the last N days in a worker thread
+    // Consumo de los ultimos N dias. El calculo corre en un worker thread para no bloquear el servidor
     static async consumption(days = 30) {
         const window = Number(days);
         if (!Number.isInteger(window) || window < 1 || window > 365) {
@@ -22,7 +22,7 @@ export class StatsService {
 
         return new Promise((resolve, reject) => {
             const worker = new Worker(WORKER_PATH);
-            // Multiprocess event: the secondary thread reports back with a message when it finishes
+            // cuando el worker termina, manda un mensaje de regreso con el resultado
             worker.once('message', (stats) => {
                 eventBus.emit(EVENT_TYPES.WORKER_DONE, {
                     entityId: 'STATS_WORKER',

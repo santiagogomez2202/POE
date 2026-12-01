@@ -1,7 +1,7 @@
 import { DomainEntity } from './DomainEntity.js';
 import { ValidationError } from '../utils/Errors.js';
 
-// Derived class: extends DomainEntity. Represents any inventory supply.
+// Un producto (herencia: extiende DomainEntity). Aqui viven las reglas del stock.
 export class Product extends DomainEntity {
     #name;
     #category;
@@ -13,7 +13,7 @@ export class Product extends DomainEntity {
 
     constructor(id, name, category, unit, costPrice, currentStock, minStock, supplierId) {
         super(id);
-        this.name = name;                 // the setters validate
+        this.name = name;                 // pasan por los setters, asi que los valores malos se rechazan
         this.#category = category;
         this.#unit = unit ?? null;
         this.costPrice = costPrice ?? 0;
@@ -22,7 +22,7 @@ export class Product extends DomainEntity {
         this.#supplierId = supplierId ?? null;
     }
 
-    // --- Getters and setters with validation (encapsulation) ---
+    //  Getters y setters: son la unica puerta de entrada y revisan los valores (encapsulamiento) 
     get name() { return this.#name; }
     set name(value) {
         if (typeof value !== 'string' || value.trim() === '') {
@@ -60,13 +60,13 @@ export class Product extends DomainEntity {
         this.#minStock = n;
     }
 
-    // --- Business logic ---
-    // Checks whether the critical threshold has been reached (Event #08)
+    //  Reglas del negocio 
+    // es true cuando el stock esta en el minimo o menos; esto es lo que dispara el Evento #8
     isCritical() {
         return this.#currentStock <= this.#minStock;
     }
 
-    // Applies an inflow or outflow; rejects outflows larger than the available stock
+    // Suma o resta stock. Sacar mas de lo que hay se rechaza, asi el stock nunca queda negativo
     applyMovement(type, quantity) {
         const next = type === 'inflow'
             ? this.#currentStock + quantity
@@ -77,18 +77,18 @@ export class Product extends DomainEntity {
         this.#currentStock = next;
     }
 
-    // --- Polymorphism: subclasses override these rules ---
-    // Suggested quantity to restock
+    // --- Polimorfismo: las clases hijas (perecedero, empaque) reescriben estas dos ---
+    // cuanto conviene pedir
     suggestedReorder() {
         return Math.max(0, this.#minStock * 2 - this.#currentStock);
     }
 
-    // Description of the purchasing policy
+    // texto corto que explica la regla de compra
     describePolicy() {
         return 'Standard policy: keep twice the minimum stock.';
     }
 
-    // JSON serialization (camelCase) for logs and exports
+    // version camelCase, se usa para los logs y la exportacion a JSON
     toJSON() {
         return {
             id: this.id,
@@ -104,7 +104,7 @@ export class Product extends DomainEntity {
         };
     }
 
-    // Format consumed by the frontend (snake_case, same as the database columns)
+    // version snake_case, que es la que usan el frontend y las columnas de la base de datos
     toApi() {
         return {
             id: this.id,

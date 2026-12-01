@@ -1,6 +1,6 @@
-// Custom data structures used across the system
+// Las estructuras de datos que hicimos nosotros
 
-// 1. Map: in-memory product cache, avoids repeated database queries
+// 1. Map: cache de productos en memoria, para no consultar la base de datos cada vez
 export class InventoryCache {
     constructor() {
         this.cacheMap = new Map();
@@ -27,7 +27,7 @@ export class InventoryCache {
     }
 }
 
-// 2. Queue (FIFO): audit entries waiting to be written to disk
+// 2 Cola (FIFO): registros de auditoria esperando ser escritos; el primero que entra es el primero que sale
 export class AuditQueue {
     constructor() {
         this.queue = [];
@@ -51,7 +51,7 @@ export class AuditQueue {
     }
 }
 
-// 3. Stack (LIFO): latest registered movements (the most recent comes out first)
+// 3 Pila (LIFO): los ultimos movimientos; el mas nuevo sale primero
 export class MovementStack {
     constructor(limit = 10) {
         this.limit = limit;
@@ -60,7 +60,7 @@ export class MovementStack {
 
     push(movement) {
         this.items.push(movement);
-        if (this.items.length > this.limit) this.items.shift(); // drop the oldest one
+        if (this.items.length > this.limit) this.items.shift(); // si se pasa del limite: se tira el mas viejo
     }
 
     pop() {
@@ -75,13 +75,13 @@ export class MovementStack {
         return this.items.length === 0;
     }
 
-    // Most recent first
+    // el mas nuevo primero
     toArray() {
         return [...this.items].reverse();
     }
 }
 
-// Single instances shared across the whole application
+// una sola instancia de cada una para toda la app
 export const inventoryCache = new InventoryCache();
 export const auditQueue = new AuditQueue();
 export const recentMovements = new MovementStack(10);

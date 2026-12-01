@@ -5,9 +5,9 @@ import { fileURLToPath } from 'url';
 
 import { eventBus } from './events/AppEventEmitter.js';
 import { EVENT_TYPES } from './config/constants.js';
-import './events/listeners/alertListener.js';                       // Subscriber Event #08
-import { flushAudit } from './events/listeners/auditListener.js';   // Subscriber Event #10
-import { addClient, removeClient } from './events/listeners/uiListener.js'; // Subscriber Event #11
+import './events/listeners/alertListener.js';                       // Evento #08: el listener de alertas (con importarlo ya empieza a escuchar)
+import { flushAudit } from './events/listeners/auditListener.js';   // Evento #10: el listener de auditoria (guarda el registro de cambios)
+import { addClient, removeClient } from './events/listeners/uiListener.js'; // Evento #11: el listener de la interfaz (avisa a los navegadores para que se actualicen)
 
 import database from './config/database.js';
 import { ProductService } from './services/ProductService.js';
@@ -20,33 +20,32 @@ import { AppError, ValidationError } from './utils/Errors.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// ==========================================
-// EVENT #09: UNHANDLED EXCEPTIONS
-// They are logged to the audit trail and the process KEEPS RUNNING so the server does not go down.
-// (Registered first so they also cover errors during startup.)
-// ==========================================
+
+// EVENTO #9: red de seguridad para errores que nadie atrapo.
+// Se anotan en el archivo de auditoria y el servidor sigue prendido (eso pide la rubrica).
+
 process.on('uncaughtException', (error) => {
-    console.error('🚨 [EVENT #09] UNCAUGHT EXCEPTION:', error.message);
+    console.error('[EVENT #09] UNCAUGHT EXCEPTION:', error.message);
     eventBus.emit(EVENT_TYPES.AUDIT_LOG, { action: 'UNCAUGHT_EXCEPTION', entityId: 'SYSTEM', details: error.stack || error.message });
 });
 
 process.on('unhandledRejection', (reason) => {
     const message = reason instanceof Error ? (reason.stack || reason.message) : String(reason);
-    console.error('🚨 [EVENT #09] UNHANDLED REJECTION:', message);
+    console.error('[EVENT #09] UNHANDLED REJECTION:', message);
     eventBus.emit(EVENT_TYPES.AUDIT_LOG, { action: 'UNHANDLED_REJECTION', entityId: 'SYSTEM', details: message });
 });
 
 export const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors({ origin: process.env.CORS_ORIGIN || false })); // same origin only by default
+app.use(cors({ origin: process.env.CORS_ORIGIN || false })); // solo nuestra propia pagina puede usar la API (salvo que CORS_ORIGIN diga otra cosa)
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
-// Wraps async routes: any error reaches the global handler
+// Envuelve las rutas: si algo falla, el error pasa directo al manejador de errores del final
 const route = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
-// Converts the frontend body (snake_case) to the service format (camelCase)
+// El frontend manda cost_price (snake_case) y los servicios piden costPrice (camelCase); esto lo traduce
 const toInput = (body = {}) => ({
     name: body.name,
     category: body.category,
@@ -63,11 +62,11 @@ const toId = (value) => {
     return id;
 };
 
-// ==========================================
-// API ROUTES (routes only translate HTTP; the logic lives in the services)
-// ==========================================
 
-// Event #11: Server-Sent Events channel to refresh the GUI without reloading
+// RUTAS DE LA API: son delgadas a proposito. Solo reciben la peticion y llaman a un servicio; la logica esta en los servicios
+
+
+// Evento #11: deja una conexion abierta (SSE) para avisarle a cada navegador "algo cambio" y que la pagina se actualice sola
 app.get('/api/events', (req, res) => {
     res.set({
         'Content-Type': 'text/event-stream',
@@ -85,13 +84,13 @@ app.get('/api/summary', route(async (req, res) => {
     res.json(await ReportService.summary());
 }));
 
-// Products CRUD
+// CRUD de productos
 app.get('/api/products', route(async (req, res) => {
     const products = await ProductService.getAll();
     res.json(products.map(p => p.toApi()));
 }));
 
-// Full inventory export as JSON (serialization with the Serializer class)
+// Descarga todo el inventario en un archivo JSON (la clase Serializer hace la conversion)
 app.get('/api/products/export', route(async (req, res) => {
     const products = await ProductService.getAll();
     res.type('application/json')
@@ -119,13 +118,13 @@ app.delete('/api/products/:id', route(async (req, res) => {
     res.json({ ok: true });
 }));
 
-// Suppliers
+// Proveedores
 app.get('/api/suppliers', route(async (req, res) => {
     const suppliers = await ProductService.getSuppliers();
     res.json(suppliers.map(s => ({ id: s.id, name: s.name })));
 }));
 
-// Movements (fires Event #08 when the stock reaches the minimum)
+// Registrar un movimiento: la ruta mas importante. Aqui puede dispararse el Evento #08 si el stock llega al minimo
 app.post('/api/movements', route(async (req, res) => {
     const { product_id, type, quantity, reason } = req.body;
     const product = await ProductService.registerMovement({ productId: product_id, type, quantity, reason });
@@ -140,17 +139,17 @@ app.get('/api/movements/history', route(async (req, res) => {
     res.json(await ReportService.movementHistory());
 }));
 
-// Latest movements kept in memory (Stack)
+// Los ultimos 10 movimientos, guardados en memoria en una pila (el mas nuevo sale primero)
 app.get('/api/movements/recent', (req, res) => {
     res.json(recentMovements.toArray());
 });
 
-// Statistics calculated in a worker thread
+// Estadisticas de consumo: el calculo pesado va en un worker thread para que el servidor no se trabe
 app.get('/api/stats/consumption', route(async (req, res) => {
     res.json(await StatsService.consumption(req.query.days ?? 30));
 }));
 
-// Alerts
+// Alertas
 app.get('/api/alerts', route(async (req, res) => {
     res.json(await AlertService.listOpen());
 }));
@@ -160,10 +159,10 @@ app.patch('/api/alerts/:id/resolve', route(async (req, res) => {
     res.json({ ok: true });
 }));
 
-// ==========================================
-// GLOBAL ERROR HANDLING
-// 4xx for user errors (clear message), generic 500 for internal failures
-// ==========================================
+
+// MANEJO GLOBAL DE ERRORES: todos los errores de las rutas llegan aqui.
+// Si fue error del usuario, mensaje claro (400/404); si fue algo inesperado, un 500 generico para no mostrar detalles internos.
+
 app.use((err, req, res, next) => {
     if (res.headersSent) return next(err);
 
@@ -183,17 +182,17 @@ app.use((err, req, res, next) => {
 
     if (status >= 500) {
         eventBus.emit(EVENT_TYPES.AUDIT_LOG, { action: 'ERROR', entityId: 'SYSTEM', details: err.stack || err.message });
-        console.error('💥 [ERROR]', err.message);
+        console.error('[ERROR]', err.message);
     }
     res.status(status).json({ error: message });
 });
 
-// ==========================================
-// EVENT #06: ORDERLY SHUTDOWN (Object Destroy / Cleanup)
-// ==========================================
+
+// EVENTO #6: apagado limpio (Ctrl+C): cierra conexiones, termina de escribir la auditoria y luego cierra MySQL
+
 let server;
 async function shutdown(signal) {
-    console.log(`\n🛑 ${signal} received. Releasing resources...`);
+    console.log(`\n${signal} received. Releasing resources...`);
     eventBus.emit(EVENT_TYPES.SYSTEM_SHUTDOWN, { signal });
     eventBus.emit(EVENT_TYPES.AUDIT_LOG, { action: 'SHUTDOWN', entityId: 'SYSTEM', details: signal });
     try {
@@ -205,10 +204,10 @@ async function shutdown(signal) {
     }
 }
 
-// In tests (NODE_ENV=test) the app is imported without opening the port
+// En las pruebas no se hace app.listen, para no abrir un puerto de verdad
 if (process.env.NODE_ENV !== 'test') {
     server = app.listen(PORT, () => {
-        console.log(`☕ POE server running at http://localhost:${PORT}`);
+        console.log(`POE server running at http://localhost:${PORT}`);
         eventBus.emit(EVENT_TYPES.SYSTEM_READY, { timestamp: new Date().toISOString() });
     });
     process.on('SIGINT', () => shutdown('SIGINT'));

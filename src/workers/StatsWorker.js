@@ -1,7 +1,7 @@
 import { parentPort } from 'worker_threads';
 
-// SECONDARY THREAD (worker_threads): calculates the average consumption and the remaining days
-// of stock without blocking the server's Event Loop. It receives movement rows and answers with postMessage.
+// Corre en un hilo aparte (worker_threads): calcula el consumo promedio por dia y cuantos dias de stock quedan,
+// para que el servidor principal nunca se trabe. Recibe las filas por mensaje y responde con postMessage.
 parentPort.on('message', ({ rows, days }) => {
     const stats = rows.map(row => {
         const totalOut = Number(row.total_out);
@@ -16,7 +16,7 @@ parentPort.on('message', ({ rows, days }) => {
         };
     });
 
-    // The ones that will run out first go on top
+    // los que se van a acabar primero van hasta arriba
     stats.sort((a, b) => (a.daysLeft ?? Infinity) - (b.daysLeft ?? Infinity));
     parentPort.postMessage(stats);
 });

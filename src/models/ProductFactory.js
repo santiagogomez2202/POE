@@ -4,7 +4,7 @@ import { Product } from './Product.js';
 import { PerishableProduct } from './PerishableProduct.js';
 import { PackagingProduct } from './PackagingProduct.js';
 
-// Picks the right class for each category (runtime polymorphism)
+// La fabrica: mira la categoria y crea la clase correcta (perecedero o empaque). Eso es lo que hace funcionar el polimorfismo.
 const PERISHABLE = new Set([CATEGORIES.BEVERAGE, CATEGORIES.DAIRY, CATEGORIES.PASTRY]);
 
 function classFor(category) {
@@ -14,7 +14,7 @@ function classFor(category) {
 }
 
 export class ProductFactory {
-    // Builds an entity from a database row
+    // a partir de una fila de MySQL
     static fromRow(row) {
         const Klass = classFor(row.category);
         return new Klass(
@@ -23,7 +23,7 @@ export class ProductFactory {
         );
     }
 
-    // Builds an entity from input data (validates category and values)
+    // a partir de lo que escribio el usuario (primero revisa categoria y valores)
     static fromInput(input, id = null) {
         if (!CATEGORY_SET.has(input.category)) {
             throw new ValidationError(`Invalid category. Use one of: ${[...CATEGORY_SET].join(', ')}`);

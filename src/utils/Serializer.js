@@ -1,9 +1,9 @@
-// Utility to serialize and deserialize data (rubric requirement)
+// Convierte objetos a texto JSON y de regreso (la rubrica pide serializacion)
 export class Serializer {
-    // Converts an object or an array of objects to JSON
+    // objeto(s) -> texto JSON
     static toJSON(data) {
         try {
-            // Use the instance's toJSON() when it has one; otherwise plain JSON.stringify
+            // usa el toJSON() del propio objeto si lo tiene; si no, JSON.stringify normal
             const payload = Array.isArray(data)
                 ? data.map(item => typeof item?.toJSON === 'function' ? item.toJSON() : item)
                 : (typeof data?.toJSON === 'function' ? data.toJSON() : data);
@@ -14,7 +14,7 @@ export class Serializer {
         }
     }
 
-    // Converts a JSON string back into a JavaScript object
+    // texto JSON -> objeto
     static fromJSON(jsonString) {
         try {
             return JSON.parse(jsonString);

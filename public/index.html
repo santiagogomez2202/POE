@@ -3,23 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>☕ Cafeteria Inventory [POE]</title>
+  <title>Cafeteria Inventory [POE]</title>
   <link rel="stylesheet" href="css/styles.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <header>
-    <h1>☕ Cafeteria Inventory <span id="school">[CUTONALA - POE]</span></h1>
+    <h1>Cafeteria Inventory <span id="school">[CUTONALA - POE]</span></h1>
     <nav>
-      <button data-tab="dashboard" class="active">📊 Dashboard</button>
-      <button data-tab="supplies">📦 Supplies</button>
-      <button data-tab="movement">🔄 Movement</button>
+      <button data-tab="dashboard" class="active">Dashboard</button>
+      <button data-tab="supplies">Supplies</button>
+      <button data-tab="movement">Movement</button>
     </nav>
-    <!-- Element for Event #04: Cursor Tracking -->
+    <!-- Evento #04: muestra la posicion del mouse cuando se mueve sobre el encabezado -->
     <div id="cursor-coords" style="font-size:0.8rem; opacity:0.8; margin-top:4px;"></div> 
   </header>
 
-  <!-- DASHBOARD TAB -->
+  <!-- Pestana 1: Dashboard (numeros, alertas, grafica) -->
   <div id="tab-dashboard" class="tab active">
     <div class="kpis">
       <div class="kpi ok"><small>Total Supplies</small><b id="k-supplies">0</b></div>
@@ -29,20 +29,20 @@
     </div>
     <div class="grid2">
       <div class="card">
-        <h2>⚠️ Critical Alerts</h2>
+        <h2>Critical Alerts</h2>
         <div id="alert-list" class="alerts"></div>
       </div>
       <div class="card">
-        <h2>📈 Movements (Last 7 Days)</h2>
+        <h2>Movements (Last 7 Days)</h2>
         <canvas id="chart-canvas"></canvas>
       </div>
     </div>
   </div>
 
-  <!-- SUPPLIES TAB -->
+  <!-- Pestana 2: Insumos (lista, busqueda, editar / borrar) -->
   <div id="tab-supplies" class="tab">
     <div class="toolbar">
-      <input type="text" id="search" placeholder="🔍 Search supplies...">
+      <input type="text" id="search" placeholder="Search supplies...">
       <select id="filter-cat">
         <option value="">All Categories</option>
         <option value="Beverage">Beverage</option>
@@ -63,11 +63,11 @@
     </div>
   </div>
 
-  <!-- MOVEMENT TAB -->
+  <!-- Pestana 3: registrar un movimiento + historial -->
   <div id="tab-movement" class="tab">
     <div class="grid2">
       <div class="card">
-        <h2>🔄 Register Movement</h2>
+        <h2>Register Movement</h2>
         <form class="form-movement" id="movement-form">
           <label>Supply</label>
           <select id="mov-product" required></select>
@@ -87,11 +87,10 @@
           <label>Reason (Optional)</label>
           <input type="text" id="mov-reason" placeholder="e.g., Daily sales, Restock">
           <button type="submit" class="btn primary lg">Register Movement</button>
-          <p class="hint">💡 Registering an outflow that drops stock to the minimum or below will automatically trigger <b>Event #08 (Threshold Alert)</b>.</p>
         </form>
       </div>
       <div class="card">
-        <h2>📜 Movement History</h2>
+        <h2>Movement History</h2>
         <div class="table-wrap movement-history">
           <table class="table movement-table">
             <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Reason</th></tr></thead>
@@ -102,7 +101,7 @@
     </div>
   </div>
 
-  <!-- CRUD MODAL -->
+  <!-- Ventana emergente para crear o editar un insumo -->
   <div id="modal" class="modal">
     <div class="modal-box">
       <h2 id="modal-title">New supply</h2>

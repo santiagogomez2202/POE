@@ -4,7 +4,7 @@ import { EVENT_TYPES } from '../config/constants.js';
 import { NotFoundError } from '../utils/Errors.js';
 
 export class AlertService {
-    // Open alerts, with product data
+    // alertas que siguen abiertas, con los datos de su producto
     static async listOpen() {
         const [rows] = await database.query(`
             SELECT a.id, a.product_id, p.name, p.category, p.unit, a.stock_at_detection, a.min_stock, a.created_at
@@ -13,7 +13,7 @@ export class AlertService {
         return rows;
     }
 
-    // Creates an alert only if the product does not already have an open one (avoids duplicates)
+    // solo crea la alerta si ese producto no tiene ya una abierta (sin duplicados)
     static async createIfNone(productId, stockAtDetection, minStock) {
         const [existing] = await database.query(
             'SELECT id FROM alerts WHERE product_id = ? AND resolved = 0', [productId]
@@ -28,7 +28,7 @@ export class AlertService {
         return result.insertId;
     }
 
-    // Manually resolves an alert ("Resolved" button)
+    // cuando alguien presiona el boton "Resolved"
     static async resolve(alertId) {
         const [result] = await database.query(
             'UPDATE alerts SET resolved = 1 WHERE id = ? AND resolved = 0', [alertId]
@@ -37,7 +37,7 @@ export class AlertService {
         eventBus.emit(EVENT_TYPES.ALERT_RESOLVED, { entityId: Number(alertId), details: 'Resolved manually' });
     }
 
-    // Automatically resolves a product's open alerts when its stock recovers
+    // cierra las alertas solo cuando el stock ya volvio a la normalidad
     static async resolveByProduct(productId) {
         const [result] = await database.query(
             'UPDATE alerts SET resolved = 1 WHERE product_id = ? AND resolved = 0', [productId]
