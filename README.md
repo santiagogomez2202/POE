@@ -1,10 +1,10 @@
-# ☕ Smart Cafeteria Inventory (OOP & Event-Driven)
+# Smart Cafeteria Inventory (OOP & Event-Driven)
 
 Smart inventory system for a cafeteria, built with **Node.js**, **Object-Oriented Programming (OOP)** and **Event-Driven Programming (EDP)**. It controls supplies, stock inflows and outflows, raises automatic alerts when a product reaches its minimum, and keeps a web dashboard that updates by itself, without reloading the page.
 
 > Final project — Event-Driven Programming (IH050). SDG 9 (Industry, innovation and infrastructure) and SDG 13 (Climate action, by reducing wasted supplies).
 
-## ✨ Features
+## Features
 
 - Full CRUD of supplies on **MySQL**, with **JSON** serialization.
 - **Atomic** movement registration: a transaction with a row lock, so stock never goes negative even if two users discount at the same time.
@@ -13,7 +13,7 @@ Smart inventory system for a cafeteria, built with **Node.js**, **Object-Oriente
 - Web dashboard with KPIs, table, history and chart (Chart.js) refreshed in real time through Server-Sent Events.
 - Consumption statistics calculated in a **worker thread** (does not block the server).
 
-## 🏗️ Architecture
+## Architecture
 
 Decoupled layered architecture **Model – Service – Event – View**, using ES Modules.
 
@@ -118,7 +118,7 @@ classDiagram
 | Data structures | `Map` (cache), `Queue` (FIFO audit), `Stack` (latest movements), `Set` (categories, movement types and SSE clients) |
 | Serialization | `toJSON()` on the entities and the `Serializer` class (`/api/products/export`) |
 
-## 🔔 Events
+## Events
 
 Central bus: `EventEmitter` as a **Singleton** (`src/events/AppEventEmitter.js`).
 
@@ -136,7 +136,7 @@ Central bus: `EventEmitter` as a **Singleton** (`src/events/AppEventEmitter.js`)
 | **11** | **GUI State / Render** | `uiListener.js` → `public/js/app.js` | The server notifies through SSE (`/api/events`) and the UI refreshes table, alerts and chart without reloading |
 | 12 | Worker Thread Message | `StatsService` / `StatsWorker.js` | The secondary thread answers with `postMessage` when the calculation ends |
 
-## 🚀 Installation
+## Installation
 
 Requirements: **Node.js 18+** and **MySQL 8**.
 
@@ -167,7 +167,7 @@ Requirements: **Node.js 18+** and **MySQL 8**.
 
 Unit tests for the models and data structures: `npm test`.
 
-## 🌐 REST API
+## REST API
 
 | Method | Route | Description |
 |---|---|---|
@@ -185,7 +185,7 @@ Unit tests for the models and data structures: `npm test`.
 
 Errors: `400` invalid data, `404` not found and a generic `500` (the detail goes to the audit trail, not to the response).
 
-## 🧪 Example flow
+## Example flow
 
 1. In the dashboard, register an **outflow** of 7 units of a supply with stock 10 and minimum 3.
 2. `ProductService` validates and saves the movement in a transaction → emits `movement:registered` and `stock:critical`.
