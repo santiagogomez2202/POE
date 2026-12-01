@@ -47,9 +47,9 @@ test('polymorphism: each subclass has its own reorder policy', () => {
     const base = new Product(1, 'Honey', 'Sweetener', 'jar', 1, 2, 10, null);
     const perishable = new PerishableProduct(2, 'Milk', 'Dairy', 'liter', 1, 2, 10, null);
     const packaging = new PackagingProduct(3, 'Cup', 'Packaging', 'piece', 1, 2, 10, null);
-    assert.equal(base.suggestedReorder(), 18);       // 2x
-    assert.equal(perishable.suggestedReorder(), 13); // 1.5x
-    assert.equal(packaging.suggestedReorder(), 38);  // 4x
+    assert.equal(base.suggestedReorder(), 18);       // 2 veces el minimo
+    assert.equal(perishable.suggestedReorder(), 13); // 1.5 veces el minimo
+    assert.equal(packaging.suggestedReorder(), 38);  // 4 veces el minimo
     assert.notEqual(base.describePolicy(), packaging.describePolicy());
 });
 
@@ -58,7 +58,7 @@ test('ProductFactory picks the right class and validates input', () => {
     assert.ok(ProductFactory.fromRow(row) instanceof PerishableProduct);
     assert.ok(ProductFactory.fromRow({ ...row, category: 'Packaging' }) instanceof PackagingProduct);
     assert.equal(ProductFactory.fromRow({ ...row, category: 'Sweetener' }).constructor, Product);
-    assert.equal(ProductFactory.fromRow(row).costPrice, 22); // MySQL decimals arrive as strings
+    assert.equal(ProductFactory.fromRow(row).costPrice, 22); // MySQL manda los decimales como texto
     assert.throws(() => ProductFactory.fromInput({ name: 'x', category: 'Nope', currentStock: 1, minStock: 1 }), ValidationError);
 });
 
@@ -86,7 +86,7 @@ test('Map cache, FIFO queue and LIFO stack', () => {
 
     const s = new MovementStack(3);
     [1, 2, 3, 4].forEach(n => s.push(n));
-    assert.deepEqual(s.toArray(), [4, 3, 2]); // limit 3, most recent first
+    assert.deepEqual(s.toArray(), [4, 3, 2]); // limite de 3, el mas nuevo primero
     assert.equal(s.pop(), 4);
     assert.equal(s.peek(), 3);
 });
